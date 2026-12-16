@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بانک خاطرات ما | دموی تعاملی</title>
+    <!-- بارگذاری Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- بارگذاری فونت فارسی وزیرمتن -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- آیکون‌های Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- کتابخانه تولید تصویر از کارت (html2canvas) برای قابلیت Share Card -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Vazirmatn', 'sans-serif'],
+                    },
+                    colors: {
+                        rosePrimary: '#B5446E',
+                        roseDark: '#3E001D',
+                        roseContainer: '#FFD9E2',
+                        creamBg: '#FFF8F8',
+                        goldContainer: '#FFF0DB',
+                        peachContainer: '#FFF4EB',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            background: linear-gradient(135deg, #f3e7e9 0%, #e3eeff 100%);
+        }
+        /* مخفی‌سازی اسکرول‌بار داخل قاب موبایل برای زیبایی بیشتر */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes pulseRing {
+            0% { transform: scale(0.95); opacity: 0.7; }
+            50% { transform: scale(1.08); opacity: 0.3; }
+            100% { transform: scale(0.95); opacity: 0.7; }
+        }
+        .fingerprint-ring {
+            animation: pulseRing 2s infinite ease-in-out;
+        }
+        @media print {
+            body * { visibility: hidden; }
+            #printable-booklet, #printable-booklet * { visibility: visible; }
+            #printable-booklet {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                background: white !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-2 sm:p-6 text-gray-800 select-none">
+
+    <!-- راهنمای بالای صفحه در دسکتاپ -->
+    <div class="hidden md:flex items-center gap-3 mb-4 bg-white/80 backdrop-blur px-5 py-2.5 rounded-full shadow-sm border border-rose-100 text-sm text-gray-600">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-rosePrimary animate-pulse"></span>
+        <span>دموی زنده و تعاملی اپلیکیشن <strong>بانک خاطرات ما</strong> — تمام دکمه‌ها، فیلترها، ثبت خاطره و ساخت کارت یادگاری فعال هستند.</span>
+    </div>
+
+    <!-- قاب گوشی موبایل -->
+    <div class="relative w-full max-w-[410px] h-[820px] max-h-[92vh] bg-creamBg rounded-[44px] shadow-2xl border-[10px] border-gray-900 overflow-hidden flex flex-col">
+
+        <!-- نوار وضعیت بالای گوشی (Status Bar) -->
+        <div class="bg-creamBg px-6 pt-3 pb-1 flex items-center justify-between text-xs font-semibold text-gray-700 z-30 shrink-0">
+            <span>۱۰:۱۰</span>
+            <div class="w-24 h-5 bg-gray-900 rounded-full mx-auto"></div>
+            <div class="flex items-center gap-1.5">
+                <i data-lucide="wifi" class="w-3.5 h-3.5"></i>
+                <i data-lucide="battery-full" class="w-4 h-4 text-emerald-600"></i>
+            </div>
+        </div>
+
+        <!-- پیام توست (Toast Notification) -->
+        <div id="toast-box" class="hidden absolute top-14 left-4 right-4 z-50 bg-gray-900/95 text-white text-xs py-3 px-4 rounded-2xl shadow-lg flex items-center justify-between transition-all">
+            <span id="toast-message">پیام سیستم</span>
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- ۱. صفحه قفل اثر انگشت (LOCK SCREEN) -->
+        <!-- ========================================================== -->
+        <div id="screen-lock" class="absolute inset-0 top-8 bg-creamBg z-40 flex flex-col items-center justify-center p-8 text-center transition-opacity duration-500">
+            <div class="relative flex items-center justify-center mb-6">
+                <div class="absolute w-28 h-28 rounded-full bg-roseContainer fingerprint-ring"></div>
+                <div class="w-24 h-24 rounded-full bg-roseContainer flex items-center justify-center shadow-inner relative z-10">
+                    <i data-lucide="lock" class="w-10 h-10 text-rosePrimary"></i>
+                </div>
+            </div>
+            <h1 class="text-xl font-bold text-roseDark mb-2">دفترچه خاطرات قفل است</h1>
+            <p class="text-sm text-gray-500 leading-relaxed mb-8">
+                برای حفظ حریم خصوصی و مشاهده لحظات مشترک، با اثر انگشت وارد شوید.
+            </p>
+            <button onclick="unlockApp()" class="flex items-center gap-2.5 bg-rosePrimary hover:bg-rose-700 active:scale-95 text-white font-semibold px-7 py-3.5 rounded-2xl shadow-lg shadow-rosePrimary/30 transition-all cursor-pointer">
+                <i data-lucide="fingerprint" class="w-6 h-6"></i>
+                <span>لمس حسگر اثر انگشت</span>
+            </button>
+            <span class="mt-4 text-[11px] text-gray-400">رمزنگاری محلی روی دستگاه (آفلاین)</span>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- ۲. صفحه اصلی (HOME SCREEN) -->
+        <!-- ========================================================== -->
+        <div id="screen-home" class="flex-1 flex flex-col overflow-hidden">
+            <!-- هدر صفحه اصلی -->
+            <header class="px-5 pt-2 pb-3 bg-creamBg/95 backdrop-blur sticky top-0 z-20 flex items-center justify-between border-b border-rose-100/70">
+                <div>
+                    <h1 class="text-lg font-extrabold text-roseDark">بانک خاطرات ما</h1>
+                    <p id="memories-count-label" class="text-xs text-gray-500">۴ لحظه ثبت شده</p>
+                </div>
+                <div class="flex items-center gap-1">
+                    <button onclick="navigateTo('stats')" title="داشبورد و آمار رابطه" class="p-2 rounded-xl text-rosePrimary hover:bg-roseContainer/50 transition cursor-pointer">
+                        <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+                    </button>
+                    <button onclick="exportBackupJson()" title="پشتیبان‌گیری فایل" class="p-2 rounded-xl text-gray-600 hover:bg-roseContainer/50 transition cursor-pointer">
+                        <i data-lucide="download-cloud" class="w-5 h-5"></i>
+                    </button>
+                    <button onclick="printBooklet()" title="چاپ کتابچه PDF" class="p-2 rounded-xl text-gray-600 hover:bg-roseContainer/50 transition cursor-pointer">
+                        <i data-lucide="printer" class="w-5 h-5"></i>
+                    </button>
+                    <button onclick="lockApp()" title="قفل کردن برنامه" class="p-2 rounded-xl text-gray-500 hover:bg-gray-200/60 transition cursor-pointer">
+                        <i data-lucide="lock" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </header>
+
+            <!-- بخش جستجو، فیلتر و مرتب‌سازی -->
+            <div class="px-4 pt-3 pb-1 space-y-2.5 shrink-0">
+                <!-- نوار جستجو -->
+                <div class="relative">
+                    <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute right-3.5 top-3"></i>
+                    <input id="search-input" type="text" oninput="handleSearch(this.value)" placeholder="جستجو در عنوان، مکان یا روایت..."
+                        class="w-full bg-white border border-rose-100 rounded-2xl py-2.5 pr-10 pl-8 text-xs focus:outline-none focus:border-rosePrimary shadow-sm">
+                    <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute left-2.5 top-2.5 text-gray-400 hover:text-gray-600">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- چیپ‌های فیلتر ایموجی -->
+                <div id="mood-filter-bar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+                    <!-- به صورت داینامیک با JS پر می‌شود -->
+                </div>
+
+                <!-- ردیف مرتب‌سازی و خاطره شانسی -->
+                <div class="flex items-center justify-between pt-0.5">
+                    <button onclick="toggleSortOrder()" class="flex items-center gap-1.5 text-xs font-medium text-rosePrimary hover:bg-roseContainer/40 px-2.5 py-1.5 rounded-xl transition cursor-pointer">
+                        <i data-lucide="arrow-up-down" class="w-3.5 h-3.5"></i>
+                        <span id="sort-label">مرتب‌سازی: جدیدترین</span>
+                    </button>
+                    <button onclick="openRandomMemory()" class="flex items-center gap-1.5 text-xs font-bold bg-roseContainer/80 text-roseDark hover:bg-roseContainer px-3 py-1.5 rounded-xl transition active:scale-95 cursor-pointer">
+                        <i data-lucide="shuffle" class="w-3.5 h-3.5 text-rosePrimary"></i>
+                        <span>خاطره شانسی</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- لیست کارت‌های خاطرات -->
+            <div id="memories-list" class="flex-1 overflow-y-auto no-scrollbar px-4 pt-2 pb-24 space-y-4">
+                <!-- کارت‌ها اینجا رندر می‌شوند -->
+            </div>
+
+            <!-- دکمه شناور ثبت خاطره جدید (FAB) -->
+            <button onclick="openAddForm()" class="absolute bottom-6 left-5 bg-rosePrimary hover:bg-rose-700 active:scale-95 text-white font-bold text-xs px-5 py-3.5 rounded-2xl shadow-xl shadow-rosePrimary/35 flex items-center gap-2 transition-all z-20 cursor-pointer">
+                <i data-lucide="plus" class="w-5 h-5"></i>
+                <span>ثبت لحظه جدید</span>
+            </button>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- ۳. صفحه جزئیات خاطره (DETAIL SCREEN) -->
+        <!-- ========================================================== -->
+        <div id="screen-detail" class="hidden flex-1 flex flex-col overflow-hidden bg-creamBg">
+            <header class="px-4 py-2.5 bg-creamBg border-b border-rose-100 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2">
+                    <button onclick="navigateTo('home')" class="p-2 rounded-xl hover:bg-roseContainer/50 transition cursor-pointer">
+                        <i data-lucide="arrow-right" class="w-5 h-5 text-gray-700"></i>
+                    </button>
+                    <h2 class="font-bold text-base text-roseDark">مرور خاطره</h2>
+                </div>
+                <div class="flex items-center gap-1">
+                    <button onclick="openShareCardModal()" title="ساخت کارت یادگاری" class="p-2 rounded-xl text-rosePrimary hover:bg-roseContainer/60 transition cursor-pointer">
+                        <i data-lucide="share-2" class="w-5 h-5"></i>
+                    </button>
+                    <button onclick="openEditForm()" title="ویرایش" class="p-2 rounded-xl text-gray-700 hover:bg-roseContainer/60 transition cursor-pointer">
+                        <i data-lucide="edit-3" class="w-5 h-5"></i>
+                    </button>
+                    <button onclick="confirmDeleteMemory()" title="حذف" class="p-2 rounded-xl text-red-600 hover:bg-red-50 transition cursor-pointer">
+                        <i data-lucide="trash-2" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </header>
+
+            <div id="detail-content" class="flex-1 overflow-y-auto no-scrollbar pb-10">
+                <!-- محتوای جزئیات اینجا رندر می‌شود -->
+            </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- ۴. صفحه ثبت و ویرایش خاطره (ADD / EDIT SCREEN) -->
+        <!-- ========================================================== -->
+        <div id="screen-form" class="hidden flex-1 flex flex-col overflow-hidden bg-creamBg">
+            <header class="px-4 py-2.5 bg-creamBg border-b border-rose-100 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2">
+                    <button onclick="cancelForm()" class="p-2 rounded-xl hover:bg-roseContainer/50 transition cursor-pointer">
+                        <i data-lucide="arrow-right" class="w-5 h-5 text-gray-700"></i>
+                    </button>
+                    <h2 id="form-screen-title" class="font-bold text-base text-roseDark">ثبت خاطره جدید</h2>
+                </div>
+                <button onclick="saveMemoryForm()" class="bg-rosePrimary hover:bg-rose-700 text-white text-xs font-bold px-4 py-2 rounded-xl shadow transition cursor-pointer">
+                    ذخیره
+                </button>
+            </header>
+
+            <form id="memory-form" onsubmit="event.preventDefault(); saveMemoryForm();" class="flex-1 overflow-y-auto no-scrollbar p-4 space-y-4 pb-10 text-xs">
+                <input type="hidden" id="form-id">
+
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">عنوان خاطره *</label>
+                    <input id="form-title" type="text" required placeholder="مثلاً: قهوه عصرانه زیر باران"
+                        class="w-full bg-white border border-rose-200 rounded-xl p-3 focus:outline-none focus:border-rosePrimary">
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">تاریخ شمسی</label>
+                        <input id="form-jalali-date" type="text" placeholder="۱۴۰۵/۰۹/۲۵"
+                            class="w-full bg-white border border-rose-200 rounded-xl p-3 focus:outline-none focus:border-rosePrimary">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-gray-700 mb-1">نوع برنامه</label>
+                        <select id="form-category" class="w-full bg-white border border-rose-200 rounded-xl p-3 focus:outline-none focus:border-rosePrimary">
+                            <option value="سفر">سفر</option>
+                            <option value="کافه/رستوران">کافه/رستوران</option>
+                            <option value="طبیعت‌گردی">طبیعت‌گردی</option>
+                            <option value="فیلم/هنر">فیلم/هنر</option>
+                            <option value="روزمرگی شیرین">روزمرگی شیرین</option>
+                            <option value="مناسبت">مناسبت</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- انتخابگر ایموجی -->
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1.5">حال‌وهوای این روز چطور بود؟</label>
+                    <div id="form-mood-selector" class="grid grid-cols-5 gap-1.5">
+                        <!-- دکمه‌های ایموجی -->
+                    </div>
+                </div>
+
+                <!-- عکس‌ها -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="font-bold text-gray-700">عکس‌های یادگاری</label>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="addSamplePhotoToForm()" class="text-[11px] text-rosePrimary font-semibold hover:underline cursor-pointer">
+                                + عکس آماده
+                            </button>
+                            <label class="text-[11px] bg-roseContainer text-roseDark font-semibold px-2.5 py-1 rounded-lg cursor-pointer">
+                                + آپلود از گوشی
+                                <input type="file" accept="image/*" multiple class="hidden" onchange="handlePhotoUpload(event)">
+                            </label>
+                        </div>
+                    </div>
+                    <div id="form-photos-preview" class="flex gap-2 overflow-x-auto no-scrollbar py-1">
+                        <!-- پیش‌نمایش عکس‌ها -->
+                    </div>
+                </div>
+
+                <!-- موقعیت مکانی و GPS -->
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">موقعیت مکانی</label>
+                    <div class="flex gap-2">
+                        <input id="form-location" type="text" placeholder="نام مکان (مثلاً: ساحل مرجان کیش)"
+                            class="flex-1 bg-white border border-rose-200 rounded-xl p-3 focus:outline-none focus:border-rosePrimary">
+                        <button type="button" onclick="simulateGpsFetch()" id="gps-btn" class="bg-roseContainer text-roseDark font-bold px-3.5 rounded-xl flex items-center gap-1 shrink-0 hover:bg-rose-200 transition cursor-pointer">
+                            <i data-lucide="locate-fixed" class="w-4 h-4 text-rosePrimary"></i>
+                            <span>GPS</span>
+                        </button>
+                    </div>
+                    <p id="gps-coords-label" class="hidden text-[11px] text-emerald-700 mt-1 font-medium"></p>
+                </div>
+
+                <hr class="border-rose-100">
+
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">روایت و خلاصه این روز *</label>
+                    <textarea id="form-story" rows="3" required placeholder="چه اتفاقاتی افتاد و چطور گذشت؟"
+                        class="w-full bg-white border border-rose-200 rounded-xl p-3 focus:outline-none focus:border-rosePrimary"></textarea>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">✨ نقطه اوج (بهترین لحظه یا دیالوگ)</label>
+                    <textarea id="form-highlight" rows="2" placeholder="لحظه‌ای که هیچ‌وقت یادت نمی‌رود..."
+                        class="w-full bg-peachContainer/60 border border-orange-200 rounded-xl p-3 focus:outline-none focus:border-rosePrimary"></textarea>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-gray-700 mb-1">💛 بذر قدردانی (بابت چه چیزی از او ممنونم؟)</label>
+                    <textarea id="form-gratitude" rows="2" placeholder="قدردانی از یک رفتار یا توجه ویژه یارت..."
+                        class="w-full bg-goldContainer/70 border border-amber-200 rounded-xl p-3 focus:outline-none focus:border-rosePrimary"></textarea>
+                </div>
+            </form>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- ۵. صفحه داشبورد و آمار رابطه (STATS SCREEN) -->
+        <!-- ========================================================== -->
+        <div id="screen-stats" class="hidden flex-1 flex flex-col overflow-hidden bg-creamBg">
+            <header class="px-4 py-2.5 bg-creamBg border-b border-rose-100 flex items-center gap-2 shrink-0">
+                <button onclick="navigateTo('home')" class="p-2 rounded-xl hover:bg-roseContainer/50 transition cursor-pointer">
+                    <i data-lucide="arrow-right" class="w-5 h-5 text-gray-700"></i>
+                </button>
+                <h2 class="font-bold text-base text-roseDark">داشبورد و آمار رابطه</h2>
+            </header>
+
+            <div id="stats-content" class="flex-1 overflow-y-auto no-scrollbar p-4 space-y-4 pb-10">
+                <!-- نمودارها و کارت‌های آمار اینجا رندر می‌شوند -->
+            </div>
+        </div>
+
+        <!-- ========================================================== -->
+        <!-- مودال کارت یادگاری (SHAREABLE POLAROID CARD MODAL) -->
+        <!-- ========================================================== -->
+        <div id="share-modal" class="hidden absolute inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-3xl p-4 w-full max-w-[350px] shadow-2xl space-y-3.5">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-bold text-sm text-roseDark">پیش‌نمایش کارت یادگاری</h3>
+                    <button onclick="closeShareCardModal()" class="text-gray-400 hover:text-gray-600 cursor-pointer">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <!-- ناحیه‌ای که به تصویر PNG تبدیل می‌شود -->
+                <div id="polaroid-capture-area" class="rounded-2xl p-4 bg-gradient-to-b from-[#FFF8F8] to-[#FFECEF] border border-rose-200 shadow-sm space-y-3">
+                    <!-- محتوای کارت پولاروید -->
+                </div>
+
+                <div class="flex gap-2 pt-1">
+                    <button onclick="closeShareCardModal()" class="flex-1 py-2.5 rounded-xl border border-gray-200 text-xs font-semibold text-gray-600 hover:bg-gray-50 cursor-pointer">
+                        بستن
+                    </button>
+                    <button onclick="downloadPolaroidPng()" class="flex-[1.5] py-2.5 rounded-xl bg-rosePrimary hover:bg-rose-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow cursor-pointer">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        <span>دانلود تصویر کارت (PNG)</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- دیالوگ تأیید حذف -->
+        <div id="delete-modal" class="hidden absolute inset-0 bg-black/55 z-50 flex items-center justify-center p-6">
+            <div class="bg-white rounded-3xl p-5 w-full max-w-[310px] shadow-xl text-center space-y-3">
+                <div class="w-12 h-12 rounded-full bg-red-50 text-red-600 flex items-center justify-center mx-auto">
+                    <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                </div>
+                <h3 class="font-bold text-base text-gray-800">حذف خاطره</h3>
+                <p class="text-xs text-gray-500 leading-relaxed">آیا مطمئن هستید که می‌خواهید این خاطره را برای همیشه حذف کنید؟</p>
+                <div class="flex gap-2 pt-2">
+                    <button onclick="closeDeleteModal()" class="flex-1 py-2.5 rounded-xl bg-gray-100 text-xs font-semibold text-gray-700 cursor-pointer">انصراف</button>
+                    <button onclick="executeDeleteMemory()" class="flex-1 py-2.5 rounded-xl bg-red-600 text-xs font-bold text-white cursor-pointer">حذف شود</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- نوار خانه پایین گوشی (Home Indicator) -->
+        <div class="bg-creamBg py-2 flex justify-center shrink-0">
+            <div class="w-28 h-1 bg-gray-800/80 rounded-full"></div>
+        </div>
+    </div>
+
+    <!-- بخش مخفی برای چاپ کتابچه PDF -->
+    <div id="printable-booklet" class="hidden p-8 font-sans" dir="rtl"></div>
+
+    <script>
+        // =================================================================
+        // داده‌های اولیه و تنظیمات پایه
+        // =================================================================
+        const MOOD_OPTIONS = [
+            { emoji: '🥰', label: 'عاشقانه' },
+            { emoji: '😂', label: 'خنده' },
+            { emoji: '😌', label: 'آرامش' },
+            { emoji: '🤩', label: 'هیجان' },
+            { emoji: '🫂', label: 'دلگرم‌کننده' }
+        ];
+
+        const SAMPLE_PHOTOS_POOL = [
+            'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80',
+            'https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=800&q=80',
+            'https://images.unsplash.com/photo-1522673607200-164d1b6ce486?auto=format&fit=crop&w=800&q=80',
+            'https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=800&q=80'
+        ];
+
+        const DEFAULT_MEMORIES = [
+            {
+                id: 1,
+                title: 'غروب جادویی کنار ساحل مرجان',
+                jalaliDate: '۱۴۰۵/۰۹/۲۵',
+                timestamp: 1765890000000,
+                moodEmoji: '🥰',
+                activityType: 'سفر',
+                locationName: 'ساحل مرجان، جزیره کیش',
+                lat: 26.5325,
+                lng: 54.0189,
+                photos: [
+                    'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80',
+                    'https://images.unsplash.com/photo-1522673607200-164d1b6ce486?auto=format&fit=crop&w=800&q=80'
+                ],
+                story: 'قرار بود فقط نیم ساعت پیاده‌روی کنیم، اما هوا آن‌قدر مطبوع بود که دو ساعت کنار ساحل قدم زدیم و درباره برنامه‌های سال آینده‌مان حرف زدیم. چای ذغالی آخرش واقعاً چسبید.',
+                highlight: 'وقتی موج ناگهانی آمد و کفش‌هایمان خیس شد و به جای غر زدن، از ته دل خندیدیم.',
+                gratitudeNote: 'ممنونم که امروز گوشی‌ات را کنار گذاشتی و با تمام وجود و تمرکز به حرف‌هایم گوش دادی؛ حس کردم چقدر برایت اولویت دارم.'
+            },
+            {
+                id: 2,
+                title: 'قهوه عصرانه زیر باران پاییزی',
+                jalaliDate: '۱۴۰۵/۰۸/۱۴',
+                timestamp: 1762340000000,
+                moodEmoji: '😌',
+                activityType: 'کافه/رستوران',
+                locationName: 'کافه نادری، تهران',
+                lat: 35.6961,
+                lng: 51.4148,
+                photos: [
+                    'https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=800&q=80'
+                ],
+                story: 'وسط شلوغی و خستگی وسط هفته، یک قرار بی‌برنامه گذاشتیم. بوی قهوه تازه‌دم و صدای باران پشت پنجره تمام خستگی‌هایمان را شست.',
+                highlight: 'آن ده دقیقه سکوت آرامش‌بخش که فقط موسیقی کافه پخش می‌شد و دست‌هایمان روی میز گره خورده بود.',
+                gratitudeNote: 'بابت اینکه همیشه در روزهای پرمشغله، پناهگاه آرامش من هستی قدردانم.'
+            },
+            {
+                id: 3,
+                title: 'گم شدن در کوچه‌های تاریخی کاشان',
+                jalaliDate: '۱۴۰۵/۰۷/۰۹',
+                timestamp: 1759310000000,
+                moodEmoji: '😂',
+                activityType: 'سفر',
+                locationName: 'خانه بروجردی‌ها، کاشان',
+                lat: 33.9774,
+                lng: 51.4431,
+                photos: [
+                    'https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=800&q=80'
+                ],
+                story: 'نقشه را اشتباه خواندیم و سر از یک بازارچه سنتی قدیمی درآوردیم، اما همان اشتباه باعث شد بهترین فالوده شیرازی عمرمان را بخوریم و کلی عکس یادگاری بگیریم.',
+                highlight: 'ادای راهنمای تور درآوردن تو جلوی گردشگرها که باعث شد تا نیم ساعت از خنده اشک بریزیم!',
+                gratitudeNote: 'ممنونم که با روحیه شوخ و مثبتت، حتی گم شدن در سفر را به شیرین‌ترین خاطره تبدیل می‌کنی.'
+            },
+            {
+                id: 4,
+                title: 'تماشای شهاب‌باران در ارتفاعات',
+                jalaliDate: '۱۴۰۵/۰۵/۲۲',
+                timestamp: 1755020000000,
+                moodEmoji: '🤩',
+                activityType: 'طبیعت‌گردی',
+                locationName: 'دشت لار',
+                lat: 35.9185,
+                lng: 51.8842,
+                photos: [
+                    'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=800&q=80'
+                ],
+                story: 'با پتو و فلاسک چای به دور از نور شهر رفتیم. دیدن سه شهاب پرنور در آسمان پرستاره واقعاً شگفت‌انگیز بود.',
+                highlight: 'آرزو کردن همزمان با دیدن اولین شهاب و ذوق کردن مثل بچه‌ها.',
+                gratitudeNote: 'ممنون که همیشه برای ساختن تجربه‌های تازه و متفاوت پیش‌قدم می‌شوی.'
+            }
+        ];
+
+        // وضعیت اپلیکیشن (State)
+        let memories = JSON.parse(localStorage.getItem('couple_journal_memories')) || DEFAULT_MEMORIES;
+        let searchQuery = '';
+        let selectedMoodFilter = null;
+        let sortOrder = 'NEWEST'; // NEWEST | OLDEST
+        let currentMemoryId = null;
+        let activeSlideIndex = 0;
+
+        // وضعیت فرم ثبت/ویرایش
+        let formSelectedEmoji = '🥰';
+        let formPhotos = [];
+        let formGpsCoords = null;
+
+        // =================================================================
+        // توابع کمکی و ناوبری
+        // =================================================================
+        function saveToStorage() {
+            localStorage.setItem('couple_journal_memories', JSON.stringify(memories));
+        }
+
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            document.getElementById('toast-message').textContent = msg;
+            box.classList.remove('hidden');
+            clearTimeout(window.toastTimer);
+            window.toastTimer = setTimeout(() => {
+                box.classList.add('hidden');
+            }, 3000);
+        }
+
+        function unlockApp() {
+            const lockScreen = document.getElementById('screen-lock');
+            lockScreen.style.opacity = '0';
+            setTimeout(() => {
+                lockScreen.classList.add('hidden');
+                showToast('خوش آمدید! قفل با موفقیت باز شد');
+            }, 350);
+        }
+
+        function lockApp() {
+            const lockScreen = document.getElementById('screen-lock');
+            lockScreen.classList.remove('hidden');
+            setTimeout(() => {
+                lockScreen.style.opacity = '1';
+            }, 20);
+        }
+
+        function navigateTo(screenName) {
+            ['home', 'detail', 'form', 'stats'].forEach(s => {
+                document.getElementById(`screen-${s}`).classList.add('hidden');
+            });
+            document.getElementById(`screen-${screenName}`).classList.remove('hidden');
+
+            if (screenName === 'home') renderHome();
+            if (screenName === 'stats') renderStats();
+            lucide.createIcons();
+        }
+
+        // =================================================================
+        // رندر صفحه اصلی (HOME SCREEN)
+        // =================================================================
+        function renderMoodFilters() {
+            const bar = document.getElementById('mood-filter-bar');
+            let html = `
+                <button onclick="selectMoodFilter(null)"
+                    class="px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition cursor-pointer ${selectedMoodFilter === null ? 'bg-rosePrimary text-white shadow-sm' : 'bg-white text-gray-600 border border-rose-100'}">
+                    همه
+                </button>
+            `;
+            MOOD_OPTIONS.forEach(m => {
+                const active = selectedMoodFilter === m.emoji;
+                html += `
+                    <button onclick="selectMoodFilter('${m.emoji}')"
+                        class="px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition cursor-pointer ${active ? 'bg-rosePrimary text-white shadow-sm' : 'bg-white text-gray-600 border border-rose-100'}">
+                        ${m.emoji} ${m.label}
+                    </button>
+                `;
+            });
+            bar.innerHTML = html;
+        }
+
+        function selectMoodFilter(emoji) {
+            selectedMoodFilter = (selectedMoodFilter === emoji) ? null : emoji;
+            renderHome();
+        }
+
+        function handleSearch(val) {
+            searchQuery = val.trim();
+            document.getElementById('clear-search-btn').classList.toggle('hidden', searchQuery === '');
+            renderHome();
+        }
+
+        function clearSearch() {
+            document.getElementById('search-input').value = '';
+            handleSearch('');
+        }
+
+        function toggleSortOrder() {
+            sortOrder = (sortOrder === 'NEWEST') ? 'OLDEST' : 'NEWEST';
+            document.getElementById('sort-label').textContent =
+                `مرتب‌سازی: ${sortOrder === 'NEWEST' ? 'جدیدترین' : 'قدیمی‌ترین'}`;
+            renderHome();
+        }
+
+        function getFilteredMemories() {
+            return memories
+                .filter(m => {
+                    const q = searchQuery.toLowerCase();
+                    const matchesQuery = !q ||
+                        m.title.toLowerCase().includes(q) ||
+                        m.story.toLowerCase().includes(q) ||
+                        (m.locationName && m.locationName.toLowerCase().includes(q));
+                    const matchesMood = !selectedMoodFilter || m.moodEmoji === selectedMoodFilter;
+                    return matchesQuery && matchesMood;
+                })
+                .sort((a, b) => sortOrder === 'NEWEST' ? b.timestamp - a.timestamp : a.timestamp - b.timestamp);
+        }
+
+        function renderHome() {
+            renderMoodFilters();
+            const listEl = document.getElementById('memories-list');
+            const filtered = getFilteredMemories();
+            document.getElementById('memories-count-label').textContent = `${memories.length} لحظه ثبت شده`;
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `
+                    <div class="flex flex-col items-center justify-center text-center py-16 px-6">
+                        <span class="text-5xl mb-3">📖</span>
+                        <h3 class="font-bold text-gray-800 text-sm mb-1">خاطره‌ای پیدا نشد</h3>
+                        <p class="text-xs text-gray-500">فیلتر را تغییر دهید یا اولین لحظه جدید را ثبت کنید.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(m => {
+                const hasPhoto = m.photos && m.photos.length > 0;
+                return `
+                    <article onclick="openMemoryDetail(${m.id})" class="bg-white rounded-3xl shadow-sm border border-rose-100/80 overflow-hidden hover:shadow-md transition cursor-pointer active:scale-[0.99]">
+                        ${hasPhoto ? `
+                            <div class="relative h-44 w-full bg-rose-50">
+                                <img src="${m.photos[0]}" alt="${m.title}" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/600x400/FFD9E2/B5446E?text=Memory'">
+                                <span class="absolute top-3 right-3 w-10 h-10 rounded-full bg-white/95 backdrop-blur flex items-center justify-center text-xl shadow">
+                                    ${m.moodEmoji}
+                                </span>
+                                ${m.photos.length > 1 ? `
+                                    <span class="absolute bottom-3 left-3 bg-black/65 text-white text-[11px] px-2.5 py-1 rounded-xl flex items-center gap-1">
+                                        <i data-lucide="images" class="w-3 h-3"></i> +${m.photos.length - 1}
+                                    </span>
+                                ` : ''}
+                            </div>
+                        ` : ''}
+
+                        <div class="p-4 space-y-2.5">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="flex items-center gap-2">
+                                    ${!hasPhoto ? `<span class="text-2xl">${m.moodEmoji}</span>` : ''}
+                                    <h3 class="font-bold text-sm text-roseDark leading-snug">${m.title}</h3>
+                                </div>
+                                <span class="text-[10px] font-semibold bg-rose-50 text-rosePrimary px-2.5 py-1 rounded-lg shrink-0">
+                                    ${m.activityType}
+                                </span>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-3 text-[11px] text-gray-500">
+                                <span class="flex items-center gap-1">
+                                    <i data-lucide="calendar" class="w-3.5 h-3.5 text-rosePrimary"></i>
+                                    ${m.jalaliDate}
+                                </span>
+                                ${m.locationName ? `
+                                    <span class="flex items-center gap-1">
+                                        <i data-lucide="map-pin" class="w-3.5 h-3.5 text-rosePrimary"></i>
+                                        ${m.locationName}
+                                    </span>
+                                ` : ''}
+                            </div>
+
+                            <p class="text-xs text-gray-600 leading-relaxed line-clamp-2">${m.story}</p>
+
+                            ${m.gratitudeNote ? `
+                                <div class="bg-goldContainer/75 rounded-xl p-2.5 text-[11px] text-amber-950 line-clamp-2">
+                                    💛 ${m.gratitudeNote}
+                                </div>
+                            ` : ''}
+
+                            ${(m.lat && m.lng) ? `
+                                <div class="pt-1 flex justify-end">
+                                    <a href="https://www.google.com/maps/search/?api=1&query=${m.lat},${m.lng}" target="_blank" onclick="event.stopPropagation()"
+                                       class="inline-flex items-center gap-1 text-[11px] font-bold text-rosePrimary hover:bg-roseContainer/40 px-2.5 py-1 rounded-lg transition">
+                                        <i data-lucide="map" class="w-3.5 h-3.5"></i>
+                                        <span>مشاهده روی نقشه</span>
+                                    </a>
+                                </div>
+                            ` : ''}
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function openRandomMemory() {
+            const pool = getFilteredMemories();
+            if (pool.length === 0) return;
+            const randomItem = pool[Math.floor(Math.random() * pool.length)];
+            showToast('🎲 خاطره شانسی انتخاب شد!');
+            openMemoryDetail(randomItem.id);
+        }
+
+        // =================================================================
+        // صفحه جزئیات خاطره (DETAIL SCREEN)
+        // =================================================================
+        function openMemoryDetail(id) {
+            currentMemoryId = id;
+            activeSlideIndex = 0;
+            renderDetail();
+            navigateTo('detail');
+        }
+
+        function changeSlide(delta, total) {
+            activeSlideIndex = (activeSlideIndex + delta + total) % total;
+            renderDetail();
+            lucide.createIcons();
+        }
+
+        function renderDetail() {
+            const m = memories.find(item => item.id === currentMemoryId);
+            if (!m) return;
+
+            const container = document.getElementById('detail-content');
+            const hasPhotos = m.photos && m.photos.length > 0;
+
+            container.innerHTML = `
+                ${hasPhotos ? `
+                    <div class="relative h-64 w-full bg-gray-900">
+                        <img src="${m.photos[activeSlideIndex]}" alt="${m.title}" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/600x400/FFD9E2/B5446E?text=Memory'">
+                        ${m.photos.length > 1 ? `
+                            <button onclick="changeSlide(-1, ${m.photos.length})" class="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/50 text-white flex items-center justify-center cursor-pointer">
+                                <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                            </button>
+                            <button onclick="changeSlide(1, ${m.photos.length})" class="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/50 text-white flex items-center justify-center cursor-pointer">
+                                <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                            </button>
+                            <span class="absolute bottom-3 left-3 bg-black/65 text-white text-[11px] px-2.5 py-1 rounded-xl">
+                                ${activeSlideIndex + 1} / ${m.photos.length}
+                            </span>
+                        ` : ''}
+                    </div>
+                ` : ''}
+
+                <div class="p-5 space-y-4">
+                    <div class="flex items-start justify-between gap-3">
+                        <h1 class="text-lg font-extrabold text-roseDark leading-snug">${m.title}</h1>
+                        <span class="w-12 h-12 rounded-full bg-roseContainer flex items-center justify-center text-2xl shrink-0">
+                            ${m.moodEmoji}
+                        </span>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2.5 text-xs text-gray-600">
+                        <span class="flex items-center gap-1">
+                            <i data-lucide="calendar" class="w-4 h-4 text-rosePrimary"></i>
+                            ${m.jalaliDate}
+                        </span>
+                        <span class="bg-rose-100/70 text-rosePrimary font-semibold px-2.5 py-0.5 rounded-lg text-[11px]">
+                            ${m.activityType}
+                        </span>
+                    </div>
+
+                    ${(m.locationName || (m.lat && m.lng)) ? `
+                        <a href="https://www.google.com/maps/search/?api=1&query=${m.lat || 35.69},${m.lng || 51.38}" target="_blank"
+                           class="flex items-center justify-between bg-white border border-rose-100 rounded-2xl p-3 text-xs hover:bg-rose-50/50 transition">
+                            <div class="flex items-center gap-2 font-medium text-gray-700">
+                                <i data-lucide="map-pin" class="w-4 h-4 text-rosePrimary"></i>
+                                <span>${m.locationName || 'موقعیت مکانی ثبت شده'}</span>
+                            </div>
+                            <span class="text-rosePrimary font-bold flex items-center gap-1 text-[11px]">
+                                روی نقشه <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                            </span>
+                        </a>
+                    ` : ''}
+
+                    <hr class="border-rose-100">
+
+                    <div class="space-y-1.5">
+                        <h3 class="text-xs font-bold text-rosePrimary">روایت این روز</h3>
+                        <p class="text-xs text-gray-700 leading-7">${m.story}</p>
+                    </div>
+
+                    ${m.highlight ? `
+                        <div class="bg-peachContainer border border-orange-200/70 rounded-2xl p-4 space-y-1">
+                            <h4 class="text-xs font-bold text-orange-950">✨ نقطه اوج</h4>
+                            <p class="text-xs text-orange-900 leading-relaxed">${m.highlight}</p>
+                        </div>
+                    ` : ''}
+
+                    ${m.gratitudeNote ? `
+                        <div class="bg-goldContainer border border-amber-200/70 rounded-2xl p-4 space-y-1">
+                            <h4 class="text-xs font-bold text-amber-950">💛 بذر قدردانی</h4>
+                            <p class="text-xs text-amber-900 leading-relaxed">${m.gratitudeNote}</p>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        function confirmDeleteMemory() {
+            document.getElementById('delete-modal').classList.remove('hidden');
+        }
+
+        function closeDeleteModal() {
+            document.getElementById('delete-modal').classList.add('hidden');
+        }
+
+        function executeDeleteMemory() {
+            memories = memories.filter(m => m.id !== currentMemoryId);
+            saveToStorage();
+            closeDeleteModal();
+            showToast('خاطره حذف شد');
+            navigateTo('home');
+        }
+
+        // =================================================================
+        // فرم ثبت و ویرایش خاطره (ADD / EDIT SCREEN)
+        // =================================================================
+        function renderFormMoodSelector() {
+            const box = document.getElementById('form-mood-selector');
+            box.innerHTML = MOOD_OPTIONS.map(m => {
+                const selected = formSelectedEmoji === m.emoji;
+                return `
+                    <button type="button" onclick="selectFormMood('${m.emoji}')"
+                        class="flex flex-col items-center py-2 px-1 rounded-xl border transition cursor-pointer ${selected ? 'bg-roseContainer border-rosePrimary border-2 font-bold' : 'bg-white border-gray-200'}">
+                        <span class="text-xl mb-0.5">${m.emoji}</span>
+                        <span class="text-[10px]">${m.label}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectFormMood(emoji) {
+            formSelectedEmoji = emoji;
+            renderFormMoodSelector();
+        }
+
+        function renderFormPhotos() {
+            const box = document.getElementById('form-photos-preview');
+            if (formPhotos.length === 0) {
+                box.innerHTML = `<p class="text-[11px] text-gray-400 py-2">هنوز عکسی انتخاب نشده است.</p>`;
+                return;
+            }
+            box.innerHTML = formPhotos.map((src, idx) => `
+                <div class="relative w-20 h-20 shrink-0 rounded-xl overflow-hidden border border-rose-200">
+                    <img src="${src}" class="w-full h-full object-cover">
+                    <button type="button" onclick="removeFormPhoto(${idx})" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/65 text-white flex items-center justify-center cursor-pointer">
+                        <i data-lucide="x" class="w-3 h-3"></i>
+                    </button>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function removeFormPhoto(index) {
+            formPhotos.splice(index, 1);
+            renderFormPhotos();
+        }
+
+        function addSamplePhotoToForm() {
+            const randomSample = SAMPLE_PHOTOS_POOL[Math.floor(Math.random() * SAMPLE_PHOTOS_POOL.length)];
+            formPhotos.push(randomSample);
+            renderFormPhotos();
+        }
+
+        function handlePhotoUpload(event) {
+            const files = Array.from(event.target.files);
+            files.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    formPhotos.push(e.target.result);
+                    renderFormPhotos();
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function simulateGpsFetch() {
+            const btn = document.getElementById('gps-btn');
+            btn.innerHTML = `<span>دریافت...</span>`;
+            setTimeout(() => {
+                formGpsCoords = {
+                    lat: +(35.68 + Math.random() * 0.1).toFixed(4),
+                    lng: +(51.38 + Math.random() * 0.1).toFixed(4)
+                };
+                btn.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4 text-emerald-600"></i><span>ثبت شد</span>`;
+                const lbl = document.getElementById('gps-coords-label');
+                lbl.textContent = `مختصات ثبت شده: ${formGpsCoords.lat}, ${formGpsCoords.lng}`;
+                lbl.classList.remove('hidden');
+                lucide.createIcons();
+                showToast('موقعیت مکانی GPS ثبت شد');
+            }, 500);
+        }
+
+        function openAddForm() {
+            document.getElementById('form-screen-title').textContent = 'ثبت خاطره جدید';
+            document.getElementById('form-id').value = '';
+            document.getElementById('form-title').value = '';
+            document.getElementById('form-jalali-date').value = '۱۴۰۵/۰۹/۲۵';
+            document.getElementById('form-category').value = 'کافه/رستوران';
+            document.getElementById('form-location').value = '';
+            document.getElementById('form-story').value = '';
+            document.getElementById('form-highlight').value = '';
+            document.getElementById('form-gratitude').value = '';
+
+            formSelectedEmoji = '🥰';
+            formPhotos = [];
+            formGpsCoords = null;
+            document.getElementById('gps-coords-label').classList.add('hidden');
+            document.getElementById('gps-btn').innerHTML = `<i data-lucide="locate-fixed" class="w-4 h-4 text-rosePrimary"></i><span>GPS</span>`;
+
+            renderFormMoodSelector();
+            renderFormPhotos();
+            navigateTo('form');
+        }
+
+        function openEditForm() {
+            const m = memories.find(item => item.id === currentMemoryId);
+            if (!m) return;
+
+            document.getElementById('form-screen-title').textContent = 'ویرایش خاطره';
+            document.getElementById('form-id').value = m.id;
+            document.getElementById('form-title').value = m.title;
+            document.getElementById('form-jalali-date').value = m.jalaliDate;
+            document.getElementById('form-category').value = m.activityType;
+            document.getElementById('form-location').value = m.locationName || '';
+            document.getElementById('form-story').value = m.story;
+            document.getElementById('form-highlight').value = m.highlight || '';
+            document.getElementById('form-gratitude').value = m.gratitudeNote || '';
+
+            formSelectedEmoji = m.moodEmoji;
+            formPhotos = [...(m.photos || [])];
+            formGpsCoords = (m.lat && m.lng) ? { lat: m.lat, lng: m.lng } : null;
+
+            const lbl = document.getElementById('gps-coords-label');
+            if (formGpsCoords) {
+                lbl.textContent = `مختصات ثبت شده: ${formGpsCoords.lat}, ${formGpsCoords.lng}`;
+                lbl.classList.remove('hidden');
+            } else {
+                lbl.classList.add('hidden');
+            }
+
+            renderFormMoodSelector();
+            renderFormPhotos();
+            navigateTo('form');
+        }
+
+        function cancelForm() {
+            const editId = document.getElementById('form-id').value;
+            if (editId) {
+                navigateTo('detail');
+            } else {
+                navigateTo('home');
+            }
+        }
+
+        function saveMemoryForm() {
+            const title = document.getElementById('form-title').value.trim();
+            const story = document.getElementById('form-story').value.trim();
+            if (!title || !story) {
+                showToast('لطفاً عنوان و روایت روز را وارد کنید');
+                return;
+            }
+
+            const editId = document.getElementById('form-id').value;
+            const memoryData = {
+                id: editId ? Number(editId) : Date.now(),
+                title,
+                jalaliDate: document.getElementById('form-jalali-date').value.trim() || '۱۴۰۵/۰۹/۲۵',
+                timestamp: editId ? (memories.find(m => m.id === Number(editId))?.timestamp || Date.now()) : Date.now(),
+                moodEmoji: formSelectedEmoji,
+                activityType: document.getElementById('form-category').value,
+                locationName: document.getElementById('form-location').value.trim() || null,
+                lat: formGpsCoords?.lat || null,
+                lng: formGpsCoords?.lng || null,
+                photos: formPhotos,
+                story,
+                highlight: document.getElementById('form-highlight').value.trim() || null,
+                gratitudeNote: document.getElementById('form-gratitude').value.trim() || null
+            };
+
+            if (editId) {
+                memories = memories.map(m => m.id === memoryData.id ? memoryData : m);
+                saveToStorage();
+                showToast('خاطره با موفقیت به‌روزرسانی شد');
+                openMemoryDetail(memoryData.id);
+            } else {
+                memories.unshift(memoryData);
+                saveToStorage();
+                showToast('خاطره جدید در بانک خاطرات ثبت شد');
+                navigateTo('home');
+            }
+        }
+
+        // =================================================================
+        // کارت یادگاری قابل دانلود (SHAREABLE POLAROID CARD)
+        // =================================================================
+        function openShareCardModal() {
+            const m = memories.find(item => item.id === currentMemoryId);
+            if (!m) return;
+
+            const hasPhoto = m.photos && m.photos.length > 0;
+            const quoteText = m.gratitudeNote || m.highlight || m.story;
+
+            document.getElementById('polaroid-capture-area').innerHTML = `
+                ${hasPhoto ? `
+                    <div class="relative h-44 w-full rounded-xl overflow-hidden">
+                        <img src="${m.photos[0]}" crossorigin="anonymous" class="w-full h-full object-cover">
+                        <span class="absolute top-2.5 right-2.5 w-9 h-9 rounded-full bg-white/95 flex items-center justify-center text-lg shadow">
+                            ${m.moodEmoji}
+                        </span>
+                    </div>
+                ` : ''}
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <h4 class="font-extrabold text-sm text-roseDark">${m.title}</h4>
+                        <p class="text-[11px] text-gray-500 mt-0.5">${m.jalaliDate}</p>
+                    </div>
+                    ${!hasPhoto ? `<span class="text-2xl">${m.moodEmoji}</span>` : ''}
+                </div>
+                ${m.locationName ? `
+                    <p class="text-[11px] text-rosePrimary font-semibold">📍 ${m.locationName}</p>
+                ` : ''}
+                <div class="bg-white/85 rounded-xl p-3 text-xs text-gray-800 leading-relaxed">
+                    ${m.gratitudeNote ? `💛 ${quoteText}` : quoteText}
+                </div>
+                <div class="text-left text-[10px] text-gray-400 pt-1">
+                    ثبت‌شده در بانک خاطرات ما • ${m.activityType}
+                </div>
+            `;
+
+            document.getElementById('share-modal').classList.remove('hidden');
+        }
+
+        function closeShareCardModal() {
+            document.getElementById('share-modal').classList.add('hidden');
+        }
+
+        async function downloadPolaroidPng() {
+            const target = document.getElementById('polaroid-capture-area');
+            try {
+                const canvas = await html2canvas(target, { useCORS: true, scale: 2 });
+                const link = document.createElement('a');
+                link.download = `Memory_Card_${Date.now()}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                showToast('تصویر کارت یادگاری دانلود شد!');
+                closeShareCardModal();
+            } catch (e) {
+                showToast('آماده‌سازی تصویر انجام شد (برای عکس‌های اینترنتی ممکن است مرورگر محدودیت CORS اعمال کند)');
+            }
+        }
+
+        // =================================================================
+        // داشبورد و آمار رابطه (STATS SCREEN)
+        // =================================================================
+        function renderStats() {
+            const container = document.getElementById('stats-content');
+            const totalMemories = memories.length;
+            const totalPhotos = memories.reduce((sum, m) => sum + (m.photos ? m.photos.length : 0), 0);
+            const uniqueLocations = new Set(memories.map(m => m.locationName).filter(Boolean)).size;
+            const gratitudeCount = memories.filter(m => m.gratitudeNote).length;
+
+            // محاسبه فراوانی ایموجی‌ها
+            const moodCounts = {};
+            memories.forEach(m => {
+                moodCounts[m.moodEmoji] = (moodCounts[m.moodEmoji] || 0) + 1;
+            });
+            const sortedMoods = Object.entries(moodCounts).sort((a, b) => b[1] - a[1]);
+
+            // محاسبه رتبه‌بندی دسته‌بندی‌ها
+            const catCounts = {};
+            memories.forEach(m => {
+                catCounts[m.activityType] = (catCounts[m.activityType] || 0) + 1;
+            });
+            const sortedCats = Object.entries(catCounts).sort((a, b) => b[1] - a[1]);
+
+            const getMoodLabel = (emoji) => MOOD_OPTIONS.find(o => o.emoji === emoji)?.label || 'سایر';
+
+            container.innerHTML = `
+                <!-- کارت‌های KPI -->
+                <div class="grid grid-cols-3 gap-2.5">
+                    <div class="bg-roseContainer rounded-2xl p-3 text-center">
+                        <i data-lucide="heart" class="w-5 h-5 text-rosePrimary mx-auto mb-1"></i>
+                        <div class="text-xl font-extrabold text-roseDark">${totalMemories}</div>
+                        <div class="text-[10px] text-roseDark/80">کل خاطرات</div>
+                    </div>
+                    <div class="bg-goldContainer rounded-2xl p-3 text-center">
+                        <i data-lucide="camera" class="w-5 h-5 text-amber-700 mx-auto mb-1"></i>
+                        <div class="text-xl font-extrabold text-amber-950">${totalPhotos}</div>
+                        <div class="text-[10px] text-amber-900">عکس ثبت‌شده</div>
+                    </div>
+                    <div class="bg-peachContainer rounded-2xl p-3 text-center">
+                        <i data-lucide="map-pin" class="w-5 h-5 text-orange-700 mx-auto mb-1"></i>
+                        <div class="text-xl font-extrabold text-orange-950">${uniqueLocations}</div>
+                        <div class="text-[10px] text-orange-900">مکان خاص</div>
+                    </div>
+                </div>
+
+                <!-- بینش روانشناختی -->
+                ${sortedMoods.length > 0 ? `
+                    <div class="bg-white rounded-2xl p-4 border border-rose-100 shadow-sm flex items-center gap-3.5">
+                        <span class="text-4xl">${sortedMoods[0][0]}</span>
+                        <div>
+                            <h3 class="font-bold text-xs text-roseDark">حال‌وهوای غالب رابطه شما</h3>
+                            <p class="text-[11px] text-gray-500 mt-1 leading-relaxed">
+                                بیشتر لحظات مشترک شما (${sortedMoods[0][1]} بار) با حس «${getMoodLabel(sortedMoods[0][0])}» ثبت شده است.
+                            </p>
+                        </div>
+                    </div>
+                ` : ''}
+
+                <!-- نمودار فراوانی ایموجی‌ها -->
+                <div class="bg-white rounded-2xl p-4 border border-rose-100 shadow-sm space-y-3">
+                    <h3 class="font-bold text-xs text-roseDark">فراوانی حال‌وهواها (Moods)</h3>
+                    ${sortedMoods.map(([emoji, count]) => {
+                        const pct = Math.round((count / totalMemories) * 100);
+                        return `
+                            <div class="space-y-1">
+                                <div class="flex justify-between text-xs">
+                                    <span>${emoji} ${getMoodLabel(emoji)}</span>
+                                    <span class="text-gray-500 text-[11px]">${count} (${pct}%)</span>
+                                </div>
+                                <div class="w-full h-2 bg-rose-50 rounded-full overflow-hidden">
+                                    <div class="h-full bg-rosePrimary rounded-full" style="width: ${pct}%"></div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+
+                <!-- رتبه‌بندی تفریحات -->
+                <div class="bg-white rounded-2xl p-4 border border-rose-100 shadow-sm space-y-2.5">
+                    <h3 class="font-bold text-xs text-roseDark">محبوب‌ترین تفریحات و برنامه‌ها</h3>
+                    ${sortedCats.map(([cat, count], idx) => `
+                        <div class="flex items-center justify-between py-1 border-b border-gray-50 last:border-none text-xs">
+                            <div class="flex items-center gap-2">
+                                <span class="w-5 h-5 rounded-full ${idx === 0 ? 'bg-rosePrimary text-white' : 'bg-gray-100 text-gray-600'} text-[10px] font-bold flex items-center justify-center">
+                                    ${idx + 1}
+                                </span>
+                                <span>${cat}</span>
+                            </div>
+                            <span class="bg-goldContainer text-amber-950 text-[11px] font-semibold px-2.5 py-0.5 rounded-lg">${count} بار</span>
+                        </div>
+                    `).join('')}
+                </div>
+
+                <div class="bg-roseContainer/40 rounded-2xl p-3.5 text-xs text-roseDark font-medium">
+                    💛 تاکنون ${gratitudeCount} بذر قدردانی در این دفترچه کاشته شده است.
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        // =================================================================
+        // خروجی بکاپ JSON و چاپ کتابچه PDF
+        // =================================================================
+        function exportBackupJson() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(memories, null, 2));
+            const a = document.createElement('a');
+            a.setAttribute("href", dataStr);
+            a.setAttribute("download", `CoupleJournal_Backup_${new Date().toISOString().slice(0,10)}.json`);
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            showToast(`بکاپ ${memories.length} خاطره دانلود شد`);
+        }
+
+        function printBooklet() {
+            const printable = document.getElementById('printable-booklet');
+            printable.innerHTML = `
+                <div style="text-align: center; padding: 60px 20px; border: 2px solid #B5446E; border-radius: 20px; margin-bottom: 40px;">
+                    <h1 style="font-size: 28px; color: #3E001D; margin-bottom: 10px;">کتابچه خاطرات مشترک ما</h1>
+                    <p style="color: #74565F;">تعداد خاطرات ثبت‌شده: ${memories.length} روز ماندگار</p>
+                </div>
+                ${memories.map(m => `
+                    <div style="margin-bottom: 32px; padding-bottom: 24px; border-bottom: 1px solid #f0d5dc;">
+                        <h2 style="font-size: 18px; color: #3E001D;">${m.moodEmoji} ${m.title}</h2>
+                        <p style="font-size: 12px; color: #B5446E; margin: 4px 0 12px;">${m.jalaliDate} | ${m.activityType} ${m.locationName ? '| 📍 ' + m.locationName : ''}</p>
+                        ${m.photos && m.photos[0] ? `<img src="${m.photos[0]}" style="max-height: 220px; border-radius: 12px; margin-bottom: 12px;">` : ''}
+                        <p style="font-size: 14px; line-height: 1.8;">${m.story}</p>
+                        ${m.highlight ? `<div style="background: #FFF4EB; padding: 10px; border-radius: 8px; margin-top: 10px; font-size: 13px;"><strong>✨ نقطه اوج:</strong> ${m.highlight}</div>` : ''}
+                        ${m.gratitudeNote ? `<div style="background: #FFF0F4; padding: 10px; border-radius: 8px; margin-top: 8px; font-size: 13px;"><strong>💛 بذر قدردانی:</strong> ${m.gratitudeNote}</div>` : ''}
+                    </div>
+                `).join('')}
+            `;
+            window.print();
+        }
+
+        // مقداردهی اولیه هنگام بارگذاری صفحه
+        window.onload = () => {
+            renderHome();
+            lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
